@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识库管理系统 - 调试界面</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-book"></i>
+                <span>知识库管理</span>
+            </div>
+            
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-page="folders">
+                    <i class="fas fa-folder"></i>
+                    <span>文件夹</span>
+                </a>
+                <a href="#" class="nav-item" data-page="documents">
+                    <i class="fas fa-file-alt"></i>
+                    <span>文档</span>
+                </a>
+                <a href="#" class="nav-item" data-page="recall-test">
+                    <i class="fas fa-search"></i>
+                    <span>召回测试</span>
+                </a>
+                <a href="#" class="nav-item" data-page="settings">
+                    <i class="fas fa-cog"></i>
+                    <span>设置</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="api-status">
+                    <i class="fas fa-circle status-indicator"></i>
+                    <span class="status-text">API 已连接</span>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 文件夹页面 -->
+            <div id="folders-page" class="page-content active">
+                <div class="page-header">
+                    <div>
+                        <h1>文件夹管理</h1>
+                        <p class="subtitle">组织和管理您的知识库文件夹</p>
+                    </div>
+                    <button class="btn-primary" id="create-folder-btn">
+                        <i class="fas fa-plus"></i> 创建文件夹
+                    </button>
+                </div>
+                
+                <div class="stats-cards">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #3B82F6;">
+                            <i class="fas fa-folder"></i>
+                        </div>
+                        <div class="stat-info">
+                            <p class="stat-label">总文件夹数</p>
+                            <p class="stat-value" id="total-folders">0</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #10B981;">
+                            <i class="fas fa-file"></i>
+                        </div>
+                        <div class="stat-info">
+                            <p class="stat-label">总文档数</p>
+                            <p class="stat-value" id="total-documents">0</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #F59E0B;">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <p class="stat-label">已向量化</p>
+                            <p class="stat-value" id="vectorized-documents">0</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: #8B5CF6;">
+                            <i class="fas fa-cube"></i>
+                        </div>
+                        <div class="stat-info">
+                            <p class="stat-label">总分块数</p>
+                            <p class="stat-value" id="total-chunks">0</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="folders-grid" id="folders-grid">
+                    <!-- 文件夹卡片将动态加载 -->
+                </div>
+            </div>
+            
+            <!-- 文档页面 -->
+            <div id="documents-page" class="page-content">
+                <div class="page-header">
+                    <div>
+                        <h1>文档管理</h1>
+                        <p class="subtitle">上传和管理您的知识库文档</p>
+                    </div>
+                    <div class="header-actions">
+                        <select class="select-input" id="folder-filter">
+                            <option value="">所有文件夹</option>
+                        </select>
+                        <button class="btn-primary" id="upload-document-btn">
+                            <i class="fas fa-upload"></i> 上传文档
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="documents-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>文档名称</th>
+                                <th>文档类型</th>
+                                <th>大小</th>
+                                <th>分块数</th>
+                                <th>状态</th>
+                                <th>上传时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="documents-tbody">
+                            <!-- 文档行将动态加载 -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="pagination" id="documents-pagination">
+                    <!-- 分页控件将动态加载 -->
+                </div>
+            </div>
+            
+            <!-- 召回测试页面 -->
+            <div id="recall-test-page" class="page-content">
+                <div class="page-header">
+                    <h1>召回测试</h1>
+                    <p class="subtitle">测试知识库的检索效果</p>
+                </div>
+                
+                <div class="recall-test-container">
+                    <div class="test-config">
+                        <h3>测试配置</h3>
+                        
+                        <div class="form-group">
+                            <label>查询文本</label>
+                            <textarea id="test-query" class="textarea-input" rows="3" placeholder="输入您的查询问题..."></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>召回策略</label>
+                            <select id="recall-strategy" class="select-input">
+                                <option value="hybrid">混合检索（推荐）</option>
+                                <option value="vector">向量检索</option>
+                                <option value="bm25">关键词检索</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>返回结果数</label>
+                            <input type="number" id="test-top-k" class="text-input" value="5" min="1" max="20">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>文件夹筛选</label>
+                            <select id="test-folder-filter" class="select-input" multiple size="4">
+                                <!-- 文件夹选项将动态加载 -->
+                            </select>
+                            <small>按住Ctrl/Cmd可多选</small>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="test-use-rerank">
+                                <span>使用Rerank重排序</span>
+                            </label>
+                        </div>
+                        
+                        <button class="btn-primary btn-block" id="run-test-btn">
+                            <i class="fas fa-play"></i> 运行测试
+                        </button>
+                    </div>
+                    
+                    <div class="test-results">
+                        <div class="results-header">
+                            <h3>测试结果</h3>
+                            <div class="results-meta" id="results-meta"></div>
+                        </div>
+                        
+                        <div class="results-list" id="results-list">
+                            <div class="empty-state">
+                                <i class="fas fa-search"></i>
+                                <p>运行测试以查看结果</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 设置页面 -->
+            <div id="settings-page" class="page-content">
+                <div class="page-header">
+                    <h1>系统设置</h1>
+                    <p class="subtitle">配置API和系统参数</p>
+                </div>
+                
+                <div class="settings-card">
+                    <h3>API配置</h3>
+                    <div class="form-group">
+                        <label>API基础地址</label>
+                        <input type="text" id="api-base-url" class="text-input" value="http://localhost:8000">
+                    </div>
+                    <button class="btn-primary" id="save-settings-btn">保存设置</button>
+                </div>
+                
+                <div class="settings-card">
+                    <h3>关于</h3>
+                    <p>知识库管理系统 v2.1.0</p>
+                    <p>
+                        <a href="/docs" target="_blank">API文档</a> |
+                        <a href="https://github.com/yourusername/knowledge-manager-service" target="_blank">GitHub</a>
+                    </p>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- 创建文件夹模态框 -->
+    <div id="create-folder-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>创建文件夹</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>文件夹名称 *</label>
+                    <input type="text" id="folder-name" class="text-input" placeholder="输入文件夹名称">
+                </div>
+                <div class="form-group">
+                    <label>描述</label>
+                    <textarea id="folder-description" class="textarea-input" rows="3" placeholder="文件夹描述（可选）"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>场景标签</label>
+                    <select id="folder-scene" class="select-input">
+                        <option value="">请选择...</option>
+                        <option value="research">研究</option>
+                        <option value="product">产品</option>
+                        <option value="legal">法务</option>
+                        <option value="medical">医疗</option>
+                        <option value="financial">财务</option>
+                        <option value="hr">人力资源</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancel-folder-btn">取消</button>
+                <button class="btn-primary" id="confirm-create-folder-btn">创建</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 上传文档模态框 -->
+    <div id="upload-document-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>上传文档</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>选择文件夹</label>
+                    <select id="upload-folder-id" class="select-input">
+                        <option value="">默认（无文件夹）</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>选择文件 *</label>
+                    <input type="file" id="file-input" class="file-input" accept=".pdf,.docx,.txt,.md">
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="auto-vectorize" checked>
+                        <span>自动向量化</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancel-upload-btn">取消</button>
+                <button class="btn-primary" id="confirm-upload-btn">下一步</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 文档处理配置模态框 -->
+    <div id="document-config-modal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h3>文档处理配置</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body" style="max-height: 600px; overflow-y: auto;">
+                <!-- 文档信息 -->
+                <div class="config-section">
+                    <h4><i class="fas fa-file-alt"></i> 文档信息</h4>
+                    <p id="config-file-info" style="color: #888; margin-top: 8px;">未选择文件</p>
+                </div>
+                
+                <!-- 分段设置 -->
+                <div class="config-section">
+                    <h4><i class="fas fa-cut"></i> 分段设置</h4>
+                    <p style="color: #888; font-size: 14px; margin-bottom: 16px;">将长文本分割成多个段落进行处理</p>
+                    
+                    <div class="form-group">
+                        <label>分段模式</label>
+                        <select id="chunk-mode" class="select-input">
+                            <option value="auto" selected>通用 - 自动分段</option>
+                            <option value="custom">自定义分段规则</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 1;">
+                            <label>分段最大长度</label>
+                            <input type="number" id="chunk-size" class="text-input" value="1024" min="100" max="4000">
+                            <small>characters (字符数)</small>
+                        </div>
+                        <div class="form-group" style="flex: 1; margin-left: 16px;">
+                            <label>分段重叠长度</label>
+                            <input type="number" id="chunk-overlap" class="text-input" value="50" min="0" max="500">
+                            <small>characters (字符数)</small>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>分段标识符</label>
+                        <input type="text" id="chunk-separator" class="text-input" value="\n\n" placeholder="例如: \n\n">
+                        <small>用于识别段落边界，\\n 表示换行</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="enable-preprocessing" checked>
+                            <span>启用文本预处理（去除多余空格、标点规范化）</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- 索引方式 -->
+                <div class="config-section" style="display: none;">
+                    <h4><i class="fas fa-database"></i> 索引方式</h4>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="index-mode" value="high-quality" checked>
+                            <span>
+                                <strong>高质量（推荐）</strong>
+                                <small style="display: block; color: #888;">使用更精确的向量模型和索引方式</small>
+                            </span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="index-mode" value="economy">
+                            <span>
+                                <strong>经济</strong>
+                                <small style="display: block; color: #888;">使用较小的向量模型，速度更快</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- Embedding模型 -->
+                <div class="config-section">
+                    <h4><i class="fas fa-brain"></i> Embedding 模型</h4>
+                    <div style="padding: 12px; background: #f5f5f5; border-radius: 6px; margin-top: 8px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <i class="fas fa-info-circle" style="color: #4a90e2;"></i>
+                            <div>
+                                <div style="font-weight: 500; color: #333;">text-embedding-v3</div>
+                                <small style="color: #666;">通义千问 Embedding V3 - 全局配置，所有文档使用相同模型</small>
+                            </div>
+                        </div>
+                    </div>
+                    <small style="color: #888; display: block; margin-top: 8px;">
+                        <i class="fas fa-lock" style="margin-right: 4px;"></i>
+                        此配置为全局设置，可在系统设置中修改
+                    </small>
+                </div>
+                
+                <!-- 检索设置 -->
+                <div class="config-section">
+                    <h4><i class="fas fa-search"></i> 检索设置</h4>
+                    <p style="color: #888; font-size: 14px; margin-bottom: 16px;">配置默认的检索策略和参数</p>
+                    
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="enable-vector-search" checked>
+                            <span>启用向量检索</span>
+                        </label>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="enable-rerank">
+                            <span>启用 Rerank 模型（提升检索准确度）</span>
+                        </label>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Top K</label>
+                            <input type="number" id="default-top-k" class="text-input" value="5" min="1" max="20">
+                            <small>返回最相关的前 K 个结果</small>
+                        </div>
+                        <div class="form-group" style="flex: 1; margin-left: 16px;">
+                            <label>Score 阈值</label>
+                            <input type="number" id="score-threshold" class="text-input" value="0.5" min="0" max="1" step="0.1">
+                            <small>过滤低相关度结果（0-1）</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 高级选项 -->
+                <div class="config-section">
+                    <h4><i class="fas fa-cog"></i> 高级选项</h4>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="enable-fulltext">
+                            <span>启用全文检索（BM25）</span>
+                        </label>
+                        <small style="display: block; margin-left: 28px; color: #888;">
+                            结合关键词匹配，适用于精确查询场景
+                        </small>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancel-config-btn">返回</button>
+                <button class="btn-primary" id="confirm-config-btn">
+                    <i class="fas fa-upload"></i> 开始上传
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>

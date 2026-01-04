@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CORS 诊断工具</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        .info { background: #e3f2fd; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .error { background: #ffebee; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .success { background: #e8f5e9; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        code { background: #f5f5f5; padding: 2px 6px; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 CORS 诊断工具</h1>
+    
+    <div class="info">
+        <h3>当前页面信息：</h3>
+        <p><strong>URL:</strong> <code id="current-url"></code></p>
+        <p><strong>Origin:</strong> <code id="current-origin"></code></p>
+        <p><strong>Protocol:</strong> <code id="protocol"></code></p>
+        <p><strong>Hostname:</strong> <code id="hostname"></code></p>
+        <p><strong>Port:</strong> <code id="port"></code></p>
+    </div>
+
+    <div class="info">
+        <h3>localStorage 配置：</h3>
+        <p><strong>api_base_url:</strong> <code id="api-base"></code></p>
+    </div>
+
+    <button onclick="testAPI()" style="padding: 10px 20px; font-size: 16px; cursor: pointer;">
+        测试 API 连接
+    </button>
+
+    <div id="result"></div>
+
+    <script>
+        // 显示页面信息
+        document.getElementById('current-url').textContent = window.location.href;
+        document.getElementById('current-origin').textContent = window.location.origin;
+        document.getElementById('protocol').textContent = window.location.protocol;
+        document.getElementById('hostname').textContent = window.location.hostname;
+        document.getElementById('port').textContent = window.location.port || '(default)';
+        document.getElementById('api-base').textContent = localStorage.getItem('api_base_url') || '(未设置)';
+
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div class="info">⏳ 测试中...</div>';
+
+            try {
+                const apiUrl = 'http://localhost:8000/health';
+                console.log('Testing:', apiUrl);
+                console.log('From origin:', window.location.origin);
+
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+
+                resultDiv.innerHTML = `
+                    <div class="success">
+                        <h3>✅ 连接成功！</h3>
+                        <p><strong>状态码:</strong> ${response.status}</p>
+                        <p><strong>响应数据:</strong> <code>${JSON.stringify(data)}</code></p>
+                        <p><strong>请求来源:</strong> <code>${window.location.origin}</code></p>
+                        <p><strong>目标地址:</strong> <code>${apiUrl}</code></p>
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="error">
+                        <h3>❌ 连接失败！</h3>
+                        <p><strong>错误类型:</strong> ${error.name}</p>
+                        <p><strong>错误信息:</strong> ${error.message}</p>
+                        <p><strong>请求来源:</strong> <code>${window.location.origin}</code></p>
+                        <p><strong>目标地址:</strong> <code>http://localhost:8000/health</code></p>
+                        <hr>
+                        <h4>诊断：</h4>
+                        ${window.location.port === '8000' 
+                            ? '<p style="color: red;">⚠️ <strong>当前在8000端口</strong>，这会导致CORS问题！<br>请访问: <a href="http://localhost:8080/debug_cors.html">http://localhost:8080/debug_cors.html</a></p>'
+                            : '<p style="color: green;">✅ 端口正确 (8080)</p>'
+                        }
+                    </div>
+                `;
+            }
+        }
+
+        // 自动执行测试
+        window.addEventListener('load', () => {
+            setTimeout(testAPI, 500);
+        });
+    </script>
+</body>
+</html>
