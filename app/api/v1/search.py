@@ -21,6 +21,7 @@ class SearchRequest(BaseModel):
     top_k: int = Field(default=10, description="返回结果数量", ge=1, le=100)
     min_score: float = Field(default=0.0, description="最小相似度分数", ge=0.0, le=1.0)
     document_ids: Optional[List[int]] = Field(default=None, description="限制搜索的文档ID列表")
+    folder_ids: Optional[List[int]] = Field(default=None, description="限制搜索的文件夹ID列表")
 
 
 class VectorSearchRequest(SearchRequest):
@@ -77,16 +78,19 @@ async def vector_search(
     
     try:
         # 构建过滤条件
-        filters = None
+        filters = {}
         if request.document_ids:
-            filters = {'document_id': request.document_ids}
+            filters['document_id'] = request.document_ids
+        if request.folder_ids:
+            filters['folder_id'] = request.folder_ids
         
         # 执行向量召回
         results = await vector_recall_service.recall(
             query=request.query,
+            db=db,
             top_k=request.top_k,
             min_score=request.min_score,
-            filters=filters
+            filters=filters if filters else None
         )
         
         # 转换为响应格式
@@ -135,7 +139,8 @@ async def bm25_search(
     start_time = time.time()
     
     try:
-        # 执行BM25召回
+        # BM25暂不支持folder_ids过滤，仅使用document_ids
+        # TODO: 后续可以先查询folder下的所有document_ids再传入
         results = await bm25_recall_service.recall(
             query=request.query,
             db=db,
@@ -196,9 +201,11 @@ async def hybrid_search(
     
     try:
         # 构建过滤条件
-        filters = None
+        filters = {}
         if request.document_ids:
-            filters = {'document_id': request.document_ids}
+            filters['document_id'] = request.document_ids
+        if request.folder_ids:
+            filters['folder_id'] = request.folder_ids
         
         # 执行混合召回
         hybrid_results = await hybrid_recall_service.recall(

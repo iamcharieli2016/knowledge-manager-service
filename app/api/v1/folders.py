@@ -34,16 +34,21 @@ async def create_folder(
     if result.scalar_one_or_none():
         raise HTTPException(status_code=400, detail="文件夹名称已存在")
     
+    # 处理 parent_id：0 或 None 都表示根目录
+    parent_id = folder.parent_id if folder.parent_id else None
+    
     # 如果有父文件夹，检查父文件夹是否存在
-    if folder.parent_id:
+    if parent_id is not None and parent_id > 0:
         parent_result = await db.execute(
-            select(Folder).where(Folder.id == folder.parent_id)
+            select(Folder).where(Folder.id == parent_id)
         )
         if not parent_result.scalar_one_or_none():
             raise HTTPException(status_code=404, detail="父文件夹不存在")
     
     # 创建文件夹
-    db_folder = Folder(**folder.model_dump())
+    folder_data = folder.model_dump()
+    folder_data['parent_id'] = parent_id  # 确保 parent_id 是 None 而不是 0
+    db_folder = Folder(**folder_data)
     db.add(db_folder)
     await db.commit()
     await db.refresh(db_folder)
@@ -191,6 +196,22 @@ async def update_folder(
     
     # 更新字段
     update_data = folder_update.model_dump(exclude_unset=True)
+    
+    # 处理 parent_id：0 转换为 None，并验证父文件夹存在
+    if 'parent_id' in update_data:
+        parent_id = update_data['parent_id'] if update_data['parent_id'] else None
+        if parent_id is not None and parent_id > 0:
+            # 检查父文件夹是否存在
+            parent_result = await db.execute(
+                select(Folder).where(Folder.id == parent_id)
+            )
+            if not parent_result.scalar_one_or_none():
+                raise HTTPException(status_code=404, detail="父文件夹不存在")
+            # 防止循环引用：不能将文件夹移动到自己或自己的子文件夹下
+            if parent_id == folder_id:
+                raise HTTPException(status_code=400, detail="不能将文件夹移动到自己下面")
+        update_data['parent_id'] = parent_id
+    
     for field, value in update_data.items():
         setattr(folder, field, value)
     
