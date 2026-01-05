@@ -66,13 +66,28 @@ cd knowledge-manager-service
 
 # 2. Configure environment
 cp .env.example .env
-# Edit .env and set your QWEN_API_KEY
+```
 
-# 3. Start services
+Edit `.env` file and configure your API keys:
+
+```bash
+# Required: Qwen API Keys (Get free key: https://dashscope.aliyun.com)
+QWEN_API_KEY=sk-your-api-key-here
+RERANK_API_KEY=sk-your-api-key-here
+
+# Optional: Adjust other settings as needed
+```
+
+```bash
+# 3. Start all services (takes 2-3 minutes on first run)
 ./start.sh
 
+# Wait for startup message:
+# ✅ All services are ready!
+
 # 4. Verify deployment
-./verify.sh
+curl http://localhost:8000/health
+# Expected: {"status":"healthy",...}
 ```
 
 ### Access Services
@@ -221,20 +236,10 @@ For complete API documentation, visit http://localhost:8000/docs after starting 
 
 ## 📚 Documentation
 
-### User Guides
-- [**Quick Start**](QUICK_START.md) - Get started in 5 minutes
-- [**Deployment Guide**](docs/guides/DEPLOYMENT.md) - Detailed deployment instructions
-- [**API Documentation**](docs/api/API.md) - Complete API reference
-
-### Developer Guides
-- [**Development Guide**](docs/development/DEVELOPMENT.md) - Development setup and guidelines
-- [**Testing Guide**](docs/development/TESTING.md) - Testing guidelines
-- [**Contributing**](CONTRIBUTING.md) - Contribution guidelines
-
-### Advanced Features
-- [**Data Consistency V2**](CONSISTENCY_V2_README.md) - Strong consistency architecture
-- [**Qwen3 AI Guide**](docs/guides/QWEN_API.md) - Qwen3 API usage
-- [**Changelog**](CHANGELOG.md) - Version history
+- 📖 [**API Documentation**](http://localhost:8000/docs) - Interactive Swagger UI (start service first)
+- 🤝 [**Contributing Guide**](CONTRIBUTING.md) - How to contribute to this project  
+- 📋 [**Changelog**](CHANGELOG.md) - Version history and updates
+- 💡 [**GitHub Wiki**](../../wiki) - Detailed guides and tutorials (coming soon)
 
 ## 🧪 Testing
 
@@ -256,29 +261,139 @@ Current test coverage: **55%+** (49/89 tests passing)
 
 ## 🔧 Troubleshooting
 
-### Database Connection Failed
-```bash
-# Check PostgreSQL status
-docker-compose ps postgres
+### Common Issues
 
-# Restart service
-docker-compose restart postgres
+#### 1. Port Already in Use
+
+**Problem**: `Bind for 0.0.0.0:5432 failed: port is already allocated`
+
+**Solution**: Modify ports in `docker-compose.yml`
+
+```yaml
+postgres:
+  ports:
+    - "5433:5432"  # Change 5433 to any available port
 ```
 
-### Milvus Connection Timeout
-Milvus needs ~90 seconds to start. Check health:
+#### 2. Service Won't Start
+
+**Problem**: Containers fail to start or are unhealthy
+
+**Solution**:
+
 ```bash
+# Check service status
+docker-compose ps
+
+# View service logs
+docker-compose logs app
+docker-compose logs milvus
+
+# Restart specific service
+docker-compose restart app
+
+# Full reset (⚠️ This will delete all data)
+docker-compose down -v
+docker-compose up -d
+```
+
+#### 3. Milvus Connection Timeout
+
+**Problem**: `Failed to connect to Milvus`
+
+**Solution**: Milvus needs ~90 seconds to initialize. Wait and check:
+
+```bash
+# Check Milvus health
 curl http://localhost:9091/healthz
+
+# Check logs
+docker-compose logs milvus
 ```
 
-### API Key Not Configured
-Set in `.env` file:
+#### 4. API Key Error (401 Unauthorized)
+
+**Problem**: `Invalid API-key provided`
+
+**Solution**:
+
 ```bash
-QWEN_API_KEY=your_api_key_here
+# 1. Verify .env file has correct API key
+cat .env | grep QWEN_API_KEY
+
+# 2. Restart services to reload environment variables
+docker-compose down
+docker-compose up -d
+
+# 3. Verify key is loaded
+docker-compose exec app env | grep QWEN_API_KEY
 ```
 
-### Port Conflicts
-If you encounter port conflicts, check [Deployment Guide](docs/guides/DEPLOYMENT.md) for port configuration.
+#### 5. Document Upload Stuck at "Processing"
+
+**Problem**: Document status stays at `processing`
+
+**Solution**:
+
+```bash
+# Check Celery worker status
+docker-compose logs celery_worker
+
+# Check if task is in queue
+docker-compose exec redis redis-cli LLEN celery
+
+# Restart worker
+docker-compose restart celery_worker
+```
+
+#### 6. Search Returns No Results
+
+**Problem**: Vector search returns empty results
+
+**Solution**:
+
+```bash
+# 1. Check if documents are vectorized
+curl http://localhost:8000/api/v1/documents/
+# Look for "status": "completed"
+
+# 2. Check Milvus collection stats
+docker exec kb_app python -c "
+from app.utils.milvus_client import milvus_client
+print(milvus_client.get_collection_stats())
+"
+
+# 3. Rebuild BM25 index if using keyword search
+curl -X POST http://localhost:8000/api/v1/search/bm25/rebuild
+```
+
+#### 7. High Memory Usage
+
+**Problem**: Services consuming too much memory
+
+**Solution**:
+
+```bash
+# Check resource usage
+docker stats
+
+# Adjust worker concurrency in docker-compose.yml
+celery_worker:
+  command: celery -A app.tasks.celery_app worker --concurrency=2
+
+# Reduce Milvus cache size in docker-compose.yml
+milvus:
+  environment:
+    - queryNode.cache.size=1024  # MB
+```
+
+### Getting Help
+
+If you're still experiencing issues:
+
+1. 🐛 [Open an issue](https://github.com/yourusername/knowledge-manager-service/issues/new/choose)
+2. 📖 Check [Changelog](CHANGELOG.md) for recent fixes
+3. 💬 Include logs and error messages when asking for help
 
 ## 🗺️ Roadmap
 

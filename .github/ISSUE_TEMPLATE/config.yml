@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 Documentation
+    url: https://github.com/yourusername/knowledge-manager-service/wiki
+    about: Check the documentation for guides and tutorials
+  - name: 💬 Discussions
+    url: https://github.com/yourusername/knowledge-manager-service/discussions
+    about: Join the community discussions for general questions

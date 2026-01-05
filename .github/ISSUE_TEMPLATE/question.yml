@@ -1,0 +1,54 @@
+name: ❓ Question
+description: Ask a question about usage or configuration
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have a question? We're here to help!
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Your Question
+      description: What would you like to know?
+      placeholder: Describe your question in detail
+    validations:
+      required: true
+
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Topic
+      description: What is your question about?
+      options:
+        - Installation & Setup
+        - Configuration
+        - API Usage
+        - Search & Retrieval
+        - Document Processing
+        - Performance Tuning
+        - Troubleshooting
+        - Architecture & Design
+        - Best Practices
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: What Have You Tried?
+      description: What have you already attempted?
+      placeholder: |
+        - Checked the README
+        - Searched existing issues
+        - Tried X, Y, Z...
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context
+      description: Any other context that might help us answer your question
+      placeholder: Environment details, use case, etc.

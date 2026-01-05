@@ -1,0 +1,30 @@
+# Code Owners
+# These owners will be the default owners for everything in the repo.
+# Unless a later match takes precedence, they will be requested for
+# review when someone opens a pull request.
+
+# Global owners
+* @yourusername
+
+# API routes
+/app/api/ @yourusername
+
+# Core services
+/app/services/ @yourusername
+
+# Database models
+/app/models/ @yourusername
+
+# Tests
+/tests/ @yourusername
+
+# Documentation
+*.md @yourusername
+/docs/ @yourusername
+
+# CI/CD
+/.github/ @yourusername
+
+# Docker configuration
+docker-compose.yml @yourusername
+Dockerfile @yourusername
